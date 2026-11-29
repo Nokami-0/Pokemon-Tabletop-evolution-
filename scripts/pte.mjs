@@ -1,3 +1,4 @@
+import battleBondPowers from "../data/battle-bond.json" with {type:"json"};
 import {registerCampaignClock} from "./campaign-time.mjs";
 import {registerTwoSideCombatTracker} from "./two-side-combat-tracker.mjs";
 import {weaponPresets} from "../data/weapon-presets.mjs";
@@ -1028,6 +1029,17 @@ const catalogListings = new Map(catalog.map(entry => [
 ]));
 const catalogListing = item => catalogListings.get(listingKey(item.type,item.system.source,item.name)) ||
   (item.system.weaponId ? weaponAttackEntries.find(entry=>entry.source === item.system.source) : null);
+function hasBattleBond(trainer) {
+  return trainer?.type === "trainer" && trainer.items.some(item=>{
+    const entry = catalogListing(item);
+    return entry?.name === "Battle Bond" && entry.category === "Empath";
+  });
+}
+
+function isBattleBonded(trainer, member) {
+  return Boolean(trainer?.getFlag(ID,"battleBonds")?.[member.id]);
+}
+
 const roleCategory = "Pokémon Roles";
 const isRoleItem = item => catalogListing(item)?.category === roleCategory;
 const abilityCategory = "Pokémon Abilities";
@@ -2267,6 +2279,14 @@ class PTESheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       learnSpeciesMove(event,target) { return learnSpeciesMove(this.document,target.dataset.known === "true"); },
       profile() { return showProfile(this.document.system.dexPage); },
       dex() { return new Dex({destination:this.document}).render({force:true}); },
+      async toggleBattleBond(_event,target) {
+        const trainer = this.document;
+        const member = game.actors.get(target.dataset.id);
+        if (!game.user.isGM || !this.isEditable || !hasBattleBond(trainer) ||
+          !member || !pokemon(member) || linkedTrainer(member)?.id !== trainer.id) return;
+        await trainer.setFlag(ID,`battleBonds.${member.id}`,!isBattleBonded(trainer,member));
+        refreshTrainerTeam(trainer.id);
+      },
       callPartner(_event,target) { return changeTeamDeployment(this.document,target.dataset.id,false); },
       returnPartner(_event,target) { return changeTeamDeployment(this.document,target.dataset.id,true); },
       async openPartner(event,target) { return game.actors.get(target.dataset.id)?.sheet.render({force:true}); }
@@ -2371,6 +2391,8 @@ class PTESheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const tierLevel = tier(system.level,pokemon(actor));
     const tierValue = [5,10,20][tierLevel - 1];
     const teamTrainer = pokemon(actor) ? trainer : actor;
+    const trainerHasBond = hasBattleBond(teamTrainer);
+    const bonded = trainerHasBond && pokemon(actor) && isBattleBonded(teamTrainer,actor);
     return {...context, actor, system, slots:slotTotals(actorGear(actor),pokemon(actor)), editable:this.isEditable, pokemon:pokemon(actor), tier:tierLevel,tierValue,
       speciesProfile,speciesProfileUnavailable,capabilityGroups,
       classCapabilities:grantedCapabilities(actor),
@@ -2399,8 +2421,12 @@ class PTESheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         return factor === 1 ? [] : [{type,label:matchupLabel(factor)}];
       }),
       trainers:game.actors.filter(a => a.type === "trainer" && a.visible).map(a => ({name:a.name,id:a.id,selected:a.id === system.trainerId})),
+      battleBond:trainerHasBond && (!pokemon(actor) || bonded) ? {powers:battleBondPowers} : null,
+      battleBonded:bonded,
       partners:teamTrainer ? game.actors.filter(a => pokemon(a) && a.visible && a.id !== actor.id && a.system.trainerId === teamTrainer.id)
-        .map(member => teamRosterEntry(member,teamTrainer,this.isEditable && !pokemon(actor))) : [],
+        .map(member => ({...teamRosterEntry(member,teamTrainer,this.isEditable && !pokemon(actor)),
+          battleBonded:trainerHasBond && isBattleBonded(teamTrainer,member),
+          canToggleBattleBond:trainerHasBond && !pokemon(actor) && this.isEditable && game.user?.isGM})) : [],
       pokemonProgression:pokemon(actor) ? {
         trained:[system.trainedSkill1,system.trainedSkill20].filter(Boolean).map(key=>skills[Number(key.slice(1))]),
         history:system.progressionHistory.split("\n").filter(Boolean),

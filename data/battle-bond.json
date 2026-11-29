@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Symbiotic Strike",
+    "cost": "1–2 SP",
+    "description": "You or your bonded Pokémon can borrow an attack from the other’s Attack List until the scene ends. Spend 2 SP if its frequency is neither At-Will nor EoT."
+  },
+  {
+    "name": "Symbiotic Defender",
+    "cost": "1–2 SP",
+    "description": "Your bonded Pokémon may Intercept as a Free Action without the usual damage-step increase. The attack is resisted by one additional step if you are the protected target or if 2 SP is spent."
+  },
+  {
+    "name": "Symbiotic Resilience",
+    "cost": "2 SP",
+    "description": "When an attack hits you, use your bonded Pokémon’s typing for that attack’s type-effectiveness calculation."
+  },
+  {
+    "name": "Symbiotic Retaliation",
+    "cost": "1 SP",
+    "description": "When an attack hits you or your bonded Pokémon, the other gains Sureshot on their next attack against the enemy that hit them."
+  },
+  {
+    "name": "Symbiotic Senses",
+    "cost": "1 SP",
+    "description": "Until scene end, you and your bonded Pokémon share any of these capabilities either has: Aura Reader, Blindsense, Darkvision, Dream Reader, Premonition, Soul Seer, Tracker, True Sight, Tremorsense, and X-Ray Vision."
+  },
+  {
+    "name": "Symbiotic Unity",
+    "cost": "1 SP",
+    "description": "When you use an attack, shift it to one of your bonded Pokémon’s types. With Elemental Affinity or a Type Specialist class, your bonded Pokémon can also use this technique to shift its own attack to that type."
+  }
+]

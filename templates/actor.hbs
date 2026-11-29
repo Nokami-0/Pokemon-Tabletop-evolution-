@@ -425,8 +425,9 @@
           <li class="pte-card">
             <button type="button" data-action="openPartner" data-id="{{id}}">{{name}}</button>
             <div><strong>{{hp}} / {{maxHp}} HP</strong> · {{status}}</div>
-            <div>{{deployment}}</div>
+            <div>{{deployment}}{{#if battleBonded}} · Battle Bonded{{/if}}</div>
             <div class="pte-buttons">
+              {{#if canToggleBattleBond}}<button type="button" data-action="toggleBattleBond" data-id="{{id}}">{{#if battleBonded}}Remove Battle Bond{{else}}Mark Battle Bonded{{/if}}</button>{{/if}}
               {{#if canCall}}<button type="button" data-action="callPartner" data-id="{{id}}">Call</button>{{/if}}
               {{#if canReturn}}<button type="button" data-action="returnPartner" data-id="{{id}}">Return</button>{{/if}}
             </div>
@@ -436,6 +437,19 @@
         {{/each}}
       </ul>
     </section>
+    {{#if battleBond}}
+      <section>
+        <h2>Battle Bond{{#if battleBonded}} · Battle Bonded{{/if}}</h2>
+        <p>With GM approval, a bonded Pokémon counts as Channeled at any distance and does not count toward the Trainer’s Channeled limit. Pay technique costs from the Trainer or an active bonded Pokémon.</p>
+        <dl>
+          {{#each battleBond.powers}}
+            <dt><strong>{{name}}</strong> · {{cost}}</dt>
+            <dd>{{description}}</dd>
+          {{/each}}
+        </dl>
+        <small>PTE Rule Book, pp. 131–132</small>
+      </section>
+    {{/if}}
   </div>
   <div class="pte-sheet-panel" data-sheet-panel="skills" {{#unless skillsActive}}hidden{{/unless}}>
   <section>

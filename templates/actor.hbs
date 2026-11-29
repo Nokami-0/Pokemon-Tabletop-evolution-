@@ -367,7 +367,7 @@
   <section>
     <h2>Afflictions</h2>
     <div class="pte-buttons">
-      {{#each afflictions}}<button type="button" data-action="toggleAffliction" data-key="{{key}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" {{#unless ../editable}}disabled{{/unless}}>{{label}}</button>{{/each}}
+      {{#each afflictions}}<button type="button" data-action="toggleAffliction" data-key="{{key}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" {{#unless ../editable}}disabled{{/unless}}>{{#if img}}<img src="{{img}}" alt="" width="16" height="16">{{/if}}{{label}}</button>{{/each}}
     </div>
     {{#if canRaiseShield}}{{#if editable}}<button type="button" data-action="raiseShield">Raise Heavy Shield · Swift</button>{{/if}}{{/if}}
     {{#if potionEffects}}<p>Scene potion bonuses{{#each potionEffects}} · {{label}} +{{value}}{{/each}}</p>{{/if}}
@@ -379,7 +379,7 @@
     <h2>Conditions</h2>
     <div class="pte-buttons">
       {{#if fainted}}<strong>Fainted · 0 HP</strong>{{/if}}
-      {{#each conditions}}<button type="button" data-action="toggleCondition" data-key="{{key}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" {{#if granted}}disabled title="Granted by another active effect"{{else}}{{#if ../fainted}}disabled{{else}}{{#unless ../editable}}disabled{{/unless}}{{/if}}{{/if}}>{{label}}{{#if granted}} (granted){{/if}}</button>{{/each}}
+      {{#each conditions}}<button type="button" data-action="toggleCondition" data-key="{{key}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" {{#if granted}}disabled title="Granted by another active effect"{{else}}{{#if ../fainted}}disabled{{else}}{{#unless ../editable}}disabled{{/unless}}{{/if}}{{/if}}>{{#if img}}<img src="{{img}}" alt="" width="16" height="16">{{/if}}{{label}}{{#if granted}} (granted){{/if}}</button>{{/each}}
     </div>
     <label>Condition sources and durations <textarea name="system.conditionNotes" rows="2" {{#unless editable}}readonly{{/unless}}>{{system.conditionNotes}}</textarea></label>
     <small>PTE Rule Book, p. 183</small>

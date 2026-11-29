@@ -281,7 +281,69 @@ async function showProfile(page) {
   }
 }
 
+const pteStatuses = new Map();
+const statusSync = new WeakMap();
+const coreStatusIcons = {
+  burned:"burning", chilled:"frozen", paralyzed:"paralysis", poisoned:"poison",
+  slowed:"slow", wounded:"bleeding", cursed:"curse", dazed:"stun", disabled:"silence",
+  drowsy:"sleep", enraged:"rage", entranced:"charm", suppressed:"downgrade",
+  blinded:"blind", marked:"target", vulnerable:"downgrade", provoked:"taunt",
+  trapped:"restrain", tripped:"prone", untargetable:"invisible", weakened:"downgrade"
+};
+
+function registerPteStatuses() {
+  const core = new Map(CONFIG.statusEffects.map(status=>[status.id,status]));
+  for (const [group,labels] of [["afflictions",afflictions],["conditions",conditions]]) {
+    for (const [key,label] of Object.entries(labels)) {
+      const id = `pte-${key}`;
+      const source = core.get(coreStatusIcons[key]);
+      const img = source?.img ?? source?.icon ?? (group === "afflictions" ? "icons/svg/poison.svg" : "icons/svg/aura.svg");
+      const status = {id,name:`PTE: ${label}`,img,hud:{actorTypes:["trainer","pokemon"]}};
+      pteStatuses.set(id,{group,key,img});
+      if (!core.has(id)) CONFIG.statusEffects.push(status);
+    }
+  }
+}
+
+function pteStatusActive(actor, {group,key}) {
+  return group === "conditions" ? hasCondition(actor,key) : afflicted(actor,key);
+}
+
+function syncPteStatuses(actor) {
+  if (!(actor instanceof PTEActor) || !actor.isOwner) return Promise.resolve();
+  const prior = statusSync.get(actor) ?? Promise.resolve();
+  const next = prior.catch(()=>{}).then(()=>actor.syncPteStatusIcons());
+  statusSync.set(actor,next);
+  return next;
+}
+
+function refreshPteStatuses(actor) {
+  syncPteStatuses(actor).catch(error=>console.error("PTE status synchronization failed.",error));
+}
+
 class PTEActor extends Actor {
+  async syncPteStatusIcons() {
+    for (const [id,status] of pteStatuses) {
+      const active = pteStatusActive(this,status);
+      if (this.statuses.has(id) !== active) await super.toggleStatusEffect(id,{active});
+    }
+  }
+
+  async toggleStatusEffect(id, options = {}) {
+    const status = pteStatuses.get(id);
+    if (!status) return super.toggleStatusEffect(id,options);
+    if (!this.isOwner) return;
+    const {group,key} = status;
+    const active = options.active ?? !pteStatusActive(this,status);
+    if (group === "conditions" && (this.system.health.value <= 0 || grantedCondition(this.system,key))) return;
+    if (group === "afflictions" && active && (afflictionImmunities[key] || []).some(type=>elements(this).includes(type))) {
+      return ui.notifications.warn("This Pokémon’s type is immune to that affliction.");
+    }
+    if (Boolean(this.system[group][key]) !== active) await this.update({[`system.${group}.${key}`]:active});
+    await syncPteStatuses(this);
+    return active;
+  }
+
   prepareDerivedData() {
     super.prepareDerivedData();
     const {system} = this;
@@ -2112,20 +2174,15 @@ class PTESheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           ok:{label:"Cure",callback:(event,button)=>new FormData(button.form).get("affliction")},rejectClose:false});
         if (Object.hasOwn(afflictions,condition)) return actor.update({[`system.afflictions.${condition}`]:false});
       },
-      async toggleAffliction(event,target) {
-        const actor = this.document;
+      toggleAffliction(event,target) {
         const key = target.dataset.key;
         if (!this.isEditable || !Object.hasOwn(afflictions,key)) return;
-        const immune = (afflictionImmunities[key] || []).some(type=>elements(actor).includes(type));
-        if (immune && !afflicted(actor,key)) return ui.notifications.warn("This Pokémon’s type is immune to that affliction.");
-        return actor.update({[`system.afflictions.${key}`]:!afflicted(actor,key)});
+        return this.document.toggleStatusEffect(`pte-${key}`);
       },
       toggleCondition(event,target) {
-        const actor = this.document;
         const key = target.dataset.key;
-        if (!this.isEditable || !Object.hasOwn(conditions,key) || actor.system.health.value <= 0) return;
-        if (grantedCondition(actor.system,key)) return;
-        return actor.update({[`system.conditions.${key}`]:!actor.system.conditions[key]});
+        if (!this.isEditable || !Object.hasOwn(conditions,key)) return;
+        return this.document.toggleStatusEffect(`pte-${key}`);
       },
       clearAfflictions() {
         const updates = Object.fromEntries(Object.keys(afflictions).map(key=>[`system.afflictions.${key}`,false]));
@@ -2411,9 +2468,9 @@ class PTESheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       potionEffects:[...Object.entries(system.potionBonuses),...Object.entries(system.potionStages)].filter(([,value])=>value).map(([key,value])=>({label:potionVariants[key],value})),
       fainted:system.health.value <= 0,
       conditions:Object.entries(conditions).map(([key,label])=>({
-        key,label,active:hasCondition(actor,key),granted:grantedCondition(system,key)
+        key,label,img:pteStatuses.get(`pte-${key}`)?.img,active:hasCondition(actor,key),granted:grantedCondition(system,key)
       })),
-      afflictions:Object.entries(afflictions).map(([key,label])=>({key,label,active:afflicted(actor,key)})),
+      afflictions:Object.entries(afflictions).map(([key,label])=>({key,label,img:pteStatuses.get(`pte-${key}`)?.img,active:afflicted(actor,key)})),
       evasion:["def","spd","spe"].map(key => evasion(combatStat(actor,key))).join(" / "),
       type1:choices(["",...types],system.type1),type2:choices(["",...types],system.type2),
       defensiveMatchups:types.flatMap(type=>{
@@ -2658,6 +2715,7 @@ class Dex extends HandlebarsApplicationMixin(foundry.applications.api.Applicatio
 Hooks.once("init", () => {
   registerTwoSideCombatTracker(ID, {resetPartyActions});
   CONFIG.Actor.documentClass = PTEActor;
+  registerPteStatuses();
   Object.assign(CONFIG.Actor.dataModels,{trainer:TrainerData,pokemon:PokemonData});
   Object.assign(CONFIG.Item.dataModels,{move:MoveData,gear:GearData,feature:FeatureData,class:FeatureData});
   const {DocumentSheetConfig} = foundry.applications.apps;
@@ -2742,7 +2800,11 @@ function updateActorDirectoryHealth(root) {
 }
 
 Hooks.on("renderActorDirectory", (_app, root) => updateActorDirectoryHealth(root));
-Hooks.on("updateActor", (actor, changes) => {
+Hooks.on("updateActor", (actor, changes, _options, userId) => {
+  if (userId === game.user.id && (["afflictions","conditions","health"].some(key=>
+    Object.hasOwn(changes.system ?? {},key)) || Object.keys(changes).some(key=>/^system\.(afflictions|conditions|health)(\.|$)/.test(key)))) {
+    refreshPteStatuses(actor);
+  }
   if (pokemon(actor) && !actor.isToken) {
     if (Object.hasOwn(changes.system ?? {}, "trainerId") || Object.hasOwn(changes,"system.trainerId")) {
       for (const trainer of game.actors.filter(candidate => candidate.type === "trainer")) refreshTrainerTeam(trainer.id);
@@ -2776,9 +2838,15 @@ Hooks.on("deleteCombat", async combat => {
   await Promise.allSettled([...actors.values()].map(actor=>actor.update(clearSceneConsumables(actor.system))));
 });
 
+Hooks.on("canvasReady", () => {
+  if (!game.users.activeGM?.isSelf) return;
+  for (const token of canvas.tokens.placeables) if (token.actor?.isToken) refreshPteStatuses(token.actor);
+});
+
 Hooks.once("ready", async () => {
   if (!game.users.activeGM?.isSelf) return;
   try {
+    for (const actor of game.actors) refreshPteStatuses(actor);
     await installJournalLibrary();
   } catch (error) {
     console.error("PTE Rule Library setup failed",error);

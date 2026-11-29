@@ -40,10 +40,17 @@ globalThis.foundry = {
   applications:{api:{HandlebarsApplicationMixin:base=>base,ApplicationV2:Sheet},
     sheets:{ActorSheetV2:Sheet,ItemSheetV2:Sheet},
     apps:{DocumentSheetConfig:{registerSheet:(document,id,sheet)=>sheets.set(document,sheet)}}},
-  documents:{Actor:class {},Item:class {},ChatMessage:class {}},
+  documents:{Actor:class {
+    statuses = new Set();
+    async toggleStatusEffect(id,{active}) {
+      if (active) this.statuses.add(id);
+      else this.statuses.delete(id);
+      return active;
+    }
+  },Item:class {},ChatMessage:class {}},
   dice:{Roll:class {}},helpers:{Hooks:{on:registerHook,once:registerHook}}
 };
-globalThis.CONFIG = {ui:{combat:class {}},Actor:{dataModels:{}},Item:{dataModels:{}}};
+globalThis.CONFIG = {statusEffects:[{id:"blind",img:"icons/svg/blind.svg"}],ui:{combat:class {}},Actor:{dataModels:{}},Item:{dataModels:{}}};
 const actors = [];
 globalThis.game = {actors,settings:{register() {}}};
 actors.get = id=>actors.find(actor=>actor.id === id);
@@ -67,6 +74,30 @@ function actor(type,items) {
   return {type,items,system:defaults(CONFIG.Actor.dataModels[type].defineSchema()),
     name:type,id:type,isOwner:true,visible:true,getFlag:()=>undefined};
 }
+
+const statusActor = new CONFIG.Actor.documentClass();
+statusActor.type = "trainer";
+statusActor.isOwner = true;
+statusActor.system = defaults(CONFIG.Actor.dataModels.trainer.defineSchema());
+statusActor.system.health.value = 10;
+statusActor.update = async changes=>{
+  for (const [path,value] of Object.entries(changes)) {
+    const [,group,key] = path.split(".");
+    statusActor.system[group][key] = value;
+  }
+};
+assert.equal(CONFIG.statusEffects.find(status=>status.id === "pte-blinded").img,"icons/svg/blind.svg");
+await statusActor.toggleStatusEffect("pte-blinded",{active:true});
+assert.equal(statusActor.system.conditions.blinded,true);
+assert.ok(statusActor.statuses.has("pte-blinded") && statusActor.statuses.has("pte-vulnerable"));
+await statusActor.toggleStatusEffect("pte-vulnerable",{active:false});
+assert.ok(statusActor.statuses.has("pte-vulnerable"));
+await statusActor.toggleStatusEffect("pte-blinded",{active:false});
+assert.equal(statusActor.system.conditions.blinded,false);
+assert.ok(!statusActor.statuses.has("pte-blinded") && !statusActor.statuses.has("pte-vulnerable"));
+statusActor.system.afflictions.poisoned = true;
+await statusActor.syncPteStatusIcons();
+assert.ok(statusActor.statuses.has("pte-poisoned"));
 
 const potion = item("gear","Basic Healing Potion",{slotKeywords:"[ ] ,",quantity:4});
 const armor = item("gear","Light Armor",{equipped:true});

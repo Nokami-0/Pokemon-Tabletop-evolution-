@@ -113,6 +113,18 @@ export async function removeLastRangeTemplate() {
   return deleteRangeTemplate(scene,latest,candidates);
 }
 
+export async function removeMoveRangeTemplate(item) {
+  if (item?.type !== "move" || !item.uuid) return;
+  if (!canvas.ready) return ui.notifications.warn("Open a scene to delete templates.");
+  const scene = canvas.scene;
+  const candidates = removableTemplates(scene).filter(template=>
+    template.getFlag(systemId,"moveUuid") === item.uuid);
+  const latest = candidates.reverse().sort((a,b)=>(b._stats?.createdTime ?? 0)-(a._stats?.createdTime ?? 0))[0];
+  if (!latest) return ui.notifications.info("No removable template for this move on the current scene.");
+  cancelPlacement?.();
+  return deleteRangeTemplate(scene,latest,candidates);
+}
+
 export function removeRangeOnMap() {
   if (!canvas.ready) return ui.notifications.warn("Open a scene to delete templates.");
   const scene = canvas.scene;
@@ -158,7 +170,7 @@ export function placementDistance(origin, square, size, width = size, height = s
   return Math.max(dx,dy)/size;
 }
 
-export function placeRangeTemplate(shape, token, name, {manual = false} = {}) {
+export function placeRangeTemplate(shape, token, name, {manual = false, moveUuid = null} = {}) {
   const scene = canvas.scene;
   const board = document.getElementById("board");
   if (!scene || !board || !canvas.grid.isSquare) return ui.notifications.warn("PTE range placement requires an active square-grid scene.");
@@ -174,7 +186,7 @@ export function placeRangeTemplate(shape, token, name, {manual = false} = {}) {
     const rangeGroup = grouped ? foundry.utils.randomID() : null;
     const documents = (grouped ? data : [data]).map(template=>({...template,
       author:game.user.id,fillColor:game.user.color,
-      flags:{[systemId]:{move:name,range:shape.label,rangeGroup}}
+      flags:{[systemId]:{move:name,range:shape.label,rangeGroup,moveUuid}}
     }));
     const created = await scene.createEmbeddedDocuments("MeasuredTemplate",documents);
     if (created.length && canvas.scene?.id === scene.id) {

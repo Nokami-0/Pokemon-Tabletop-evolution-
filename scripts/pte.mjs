@@ -3,7 +3,7 @@ import {registerTwoSideCombatTracker} from "./two-side-combat-tracker.mjs";
 import {weaponPresets} from "../data/weapon-presets.mjs";
 import {itemKeywords, equipmentEligible, itemSlotLabel, slotTotals} from "../data/item-slots.mjs";
 import {equipment} from "../data/equipment.mjs";
-import {rangeShapes,placeRangeTemplate,removeLastRangeTemplate,inspectRangeTemplates,removeRangeOnMap} from "./range-templates.mjs";
+import {rangeShapes,placeRangeTemplate,removeLastRangeTemplate,removeMoveRangeTemplate,inspectRangeTemplates,removeRangeOnMap} from "./range-templates.mjs";
 import {installJournalLibrary, openJournalLibrary} from "./journal-library.mjs";
 import {classReferences} from "../data/class-references.mjs";
 import {advancementGrants} from "../data/class-grants.mjs";
@@ -2145,6 +2145,7 @@ class PTESheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       deleteRangeOnMap() { return removeRangeOnMap(); },
       inspectRanges() { return inspectRangeTemplates(); },
       removeRange() { return removeLastRangeTemplate(); },
+      removeMoveRange(event,target) { return removeMoveRangeTemplate(this.document.items.get(target.dataset.id)); },
       moveRange(event,target) { return placeMoveRange(this.document.items.get(target.dataset.id)); },
       trackedMove(event,target) { return trackedMove(this.document,this.document.items.get(target.dataset.id)); },
       move(event,target) { return useMove(this.document,this.document.items.get(target.dataset.id)); },
@@ -2487,7 +2488,7 @@ async function placeMoveRange(item) {
   const active = actor?.token?.object ?? actor?.getActiveTokens()?.filter(token=>token.isVisible);
   const source = controlled ?? (Array.isArray(active) ? active.length === 1 ? active[0] : null : active);
   try {
-    return await placeRangeTemplate(shapes[index],source,item.name);
+    return await placeRangeTemplate(shapes[index],source,item.name,{moveUuid:item.uuid});
   } catch (error) {
     console.error("PTE range placement failed",error);
     ui.notifications.error("The range template could not be placed.");
@@ -2499,6 +2500,7 @@ class PTEItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     form:{submitOnChange:true,closeOnSubmit:false},
     actions:{
       moveRange() { return placeMoveRange(this.document); },
+      removeMoveRange() { return removeMoveRangeTemplate(this.document); },
       editWeapon() { return createWeapon(this.document.parent,this.document); },
       async claimGrant(event,target) {
         await claimGrant(this.document,target.dataset.grant);

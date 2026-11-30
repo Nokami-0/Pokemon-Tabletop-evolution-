@@ -22,17 +22,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          version=0.1.118
+          version=0.1.119
           package=pokemon-tabletop-evolution-$version.zip
-          gh release download v0.1.117 --pattern pokemon-tabletop-evolution-0.1.117.zip --output "$package"
+          gh release download v0.1.118 --pattern pokemon-tabletop-evolution-0.1.118.zip --output "$package"
           node --input-type=module <<'JS'
           import fs from "node:fs";
           const manifest = JSON.parse(fs.readFileSync("system.json","utf8"));
-          manifest.version = "0.1.118";
+          manifest.version = "0.1.119";
           manifest.download = `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/v${manifest.version}/pokemon-tabletop-evolution-${manifest.version}.zip`;
           fs.writeFileSync("system.json",JSON.stringify(manifest,null,2)+"\n");
           JS
-          zip -q "$package" system.json scripts/pte.mjs templates/item.hbs
+          zip -q "$package" system.json scripts/pte.mjs
           unzip -p "$package" scripts/pte.mjs | grep "getSceneControlButtons" >/dev/null
           unzip -p "$package" templates/campaign-time.hbs >/dev/null
           node --check scripts/campaign-time.mjs
@@ -41,7 +41,7 @@ jobs:
           staging=$(mktemp -d -p "$PWD")
           unzip -q "$package" -d "$staging"
           node "$staging/tools/smoke-test.mjs"
-          gh release create "v$version" "$package" system.json --target "$GITHUB_SHA" --title "Pokémon Tabletop Evolution v$version" --notes "Shows weapon attack limits, qualifying skill, and eligible attacks on weapon sheets."
+          gh release create "v$version" "$package" system.json --target "$GITHUB_SHA" --title "Pokémon Tabletop Evolution v$version" --notes "Filters eligible weapon attacks live as weapon keywords are selected."
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add system.json

@@ -1704,31 +1704,58 @@ async function createWeapon(actor, existing = null) {
     const skillIndex = skills.indexOf(skill);
     if (!name || !quality || !Object.hasOwn(quality,weapon.size) || skillIndex < 0) return;
     const allowed = Object.keys(weaponKeywords).filter(key=>weaponKeywords[key](weapon));
-    const selections = await DialogV2.prompt({classes:["pte-dialog"],window:{title:"Weapon Keywords"},
+    const limits = quality[weapon.size];
+    const attacks = weaponAttackEntries.filter(entry=>limits[weaponTiers.indexOf(entry.tier)]);
+    const selectedBuild = await DialogV2.prompt({classes:["pte-dialog"],window:{title:"Weapon Keywords and Attacks"},
       content:`<p>Choose up to ${quality.keywords} keywords. Cursed does not count toward the limit.</p>
-        <div style="max-height:40vh;overflow:auto">${allowed.map(key=>`<label><input type="checkbox" name="keyword" value="${key}" ${oldKeywords.includes(key) ? "checked" : ""}> ${key}</label>`).join("")}</div>
-        <label>Blessed or Elemental type choices, Defensive mode, curse, and other keyword details <textarea name="notes">${escape(oldNotes)}</textarea></label>`,
-      ok:{label:"Choose Attacks",callback:(event,button)=>new FormData(button.form)},rejectClose:false});
-    if (!selections) return;
-    weapon.keywords = [...new Set(selections.getAll("keyword"))];
-    const notes = String(selections.get("notes") || "").trim();
+        <fieldset><legend>Eligible keywords</legend>
+          ${allowed.map(key=>`<label><input type="checkbox" name="keyword" value="${escape(key)}" ${oldKeywords.includes(key) ? "checked" : ""}> ${escape(key)}</label>`).join("")}
+        </fieldset>
+        <label>Blessed or Elemental type, Defensive mode, curse, and other keyword details <textarea name="notes">${escape(oldNotes)}</textarea></label>
+        <fieldset><legend>Eligible Weapon Attacks</legend>
+          <p>Limits: ${limits[0]} Novice, ${limits[1]} Advanced, ${limits[2]} Master.</p>
+          <p data-weapon-count role="status"></p>
+          <div style="max-height:40vh;overflow:auto">
+            ${attacks.map((entry,index)=>`<label data-weapon-attack hidden><input type="checkbox" name="attack" value="${index}" ${linked.some(move=>move.system.source === entry.source) ? "checked" : ""}> ${escape(entry.name)} · ${entry.tier === "Basic Weapon" ? "Novice" : escape(entry.tier)}${entry.requirements && entry.requirements !== "--" ? ` · ${escape(entry.requirements)}` : ""}</label>`).join("")}
+          </div>
+        </fieldset>`,
+      render:(_event,dialog)=>{
+        const keywords = [...dialog.element.querySelectorAll('input[name="keyword"]')];
+        const rows = [...dialog.element.querySelectorAll("[data-weapon-attack]")];
+        const count = dialog.element.querySelector("[data-weapon-count]");
+        const refresh = ()=>{
+          const chosen = keywords.filter(input=>input.checked).map(input=>input.value);
+          const atLimit = chosen.filter(key=>key !== "Cursed").length >= quality.keywords;
+          for (const input of keywords) input.disabled = !input.checked && input.value !== "Cursed" && atLimit;
+          const build = {...weapon,keywords:chosen};
+          let visible = 0;
+          for (const row of rows) {
+            const input = row.querySelector("input");
+            const eligible = eligibleWeaponAttack(build,attacks[Number(input.value)]);
+            row.hidden = !eligible;
+            input.disabled = !eligible;
+            if (eligible) visible++;
+            else input.checked = false;
+          }
+          count.textContent = visible ? `${visible} eligible attacks` : "No attacks match this build.";
+        };
+        for (const input of keywords) input.addEventListener("change",refresh);
+        refresh();
+      },
+      ok:{label:existing ? "Save Weapon" : "Create Weapon",callback:(event,button)=>new FormData(button.form)},rejectClose:false});
+    if (!selectedBuild) return;
+    weapon.keywords = [...new Set(selectedBuild.getAll("keyword"))];
+    const notes = String(selectedBuild.get("notes") || "").trim();
     if (weapon.keywords.some(key=>!allowed.includes(key)) || weapon.keywords.filter(key=>key !== "Cursed").length > quality.keywords) {
       return ui.notifications.warn("Choose keywords within the weapon’s limits.");
     }
     if (!notes && weapon.keywords.some(key=>["Blessed","Elemental","Defensive","Cursed"].includes(key))) {
       return ui.notifications.warn("Record the keyword’s required choices or details.");
     }
-    const limits = quality[weapon.size];
-    const attacks = weaponAttackEntries.filter(entry=>limits[weaponTiers.indexOf(entry.tier)] && eligibleWeaponAttack(weapon,entry));
-    const picked = await DialogV2.prompt({classes:["pte-dialog"],window:{title:"Weapon Attacks"},
-      content:`<p>Choose up to ${limits[0]} Novice, ${limits[1]} Advanced, and ${limits[2]} Master attacks.</p>
-        <div style="max-height:54vh;overflow:auto">${attacks.map((entry,index)=>
-          `<label><input type="checkbox" name="attack" value="${index}" ${linked.some(move=>move.system.source === entry.source) ? "checked" : ""}> ${escape(entry.name)} · ${entry.tier === "Basic Weapon" ? "Novice" : escape(entry.tier)}</label>`).join("")}</div>`,
-      ok:{label:existing ? "Save Weapon" : "Create Weapon",callback:(event,button)=>new FormData(button.form).getAll("attack")},rejectClose:false});
-    if (!picked) return;
-    const selected = [...new Set(picked)].map(index=>attacks[Number(index)]);
-    if (selected.some(entry=>!entry) || weaponTiers.some((tier,index)=>selected.filter(entry=>entry.tier === tier).length > limits[index])) {
-      return ui.notifications.warn("The selected attacks exceed this weapon’s limits.");
+    const selected = [...new Set(selectedBuild.getAll("attack"))].map(index=>attacks[Number(index)]);
+    if (selected.some(entry=>!entry || !eligibleWeaponAttack(weapon,entry)) ||
+      weaponTiers.some((tier,index)=>selected.filter(entry=>entry.tier === tier).length > limits[index])) {
+      return ui.notifications.warn("Choose eligible attacks within this weapon’s tier limits.");
     }
     const id = existing?.id ?? foundry.utils.randomID();
     const price = formatMoney(quality.price / (weapon.size === "Medium" ? 2 : 1));

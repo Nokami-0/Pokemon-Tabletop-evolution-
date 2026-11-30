@@ -1686,7 +1686,7 @@ async function createWeapon(actor, existing = null) {
     const oldSkill = existing ? skills[Number(existing.system.weaponSkill.slice(1))] : "";
     const linked = existing ? actor.items.filter(item=>item.type === "move" && item.system.weaponId === existing.id) : [];
     const options = (values,current)=>values.map(value=>`<option ${value === current ? "selected" : ""}>${escape(value)}</option>`).join("");
-    const form = await DialogV2.prompt({classes:["pte-dialog"],window:{title:existing ? "Edit Weapon" : "Create Weapon"},
+    const form = await DialogV2.prompt({classes:["pte-dialog","pte-weapon-dialog"],position:{width:520,height:430},window:{title:existing ? "Edit Weapon" : "Create Weapon",resizable:true},
       content:`<label>Name <input name="name" value="${escape(existing?.name)}" required maxlength="100"></label>
         <label>Quality <select name="quality">${options(Object.keys(weaponQualities),oldQuality)}</select></label>
         <label>Type <select name="type">${options(["Martial","Arcane"],oldType)}</select></label>
@@ -1706,7 +1706,7 @@ async function createWeapon(actor, existing = null) {
     const allowed = Object.keys(weaponKeywords).filter(key=>weaponKeywords[key](weapon));
     const limits = quality[weapon.size];
     const attacks = weaponAttackEntries.filter(entry=>limits[weaponTiers.indexOf(entry.tier)]);
-    const selectedBuild = await DialogV2.prompt({classes:["pte-dialog"],window:{title:"Weapon Keywords and Attacks"},
+    const selectedBuild = await DialogV2.prompt({classes:["pte-dialog","pte-weapon-dialog"],position:{width:640,height:600},window:{title:"Weapon Keywords and Attacks",resizable:true},
       content:`<p>Choose up to ${quality.keywords} keywords. Cursed does not count toward the limit.</p>
         <fieldset><legend>Eligible keywords</legend>
           ${allowed.map(key=>`<label><input type="checkbox" name="keyword" value="${escape(key)}" ${oldKeywords.includes(key) ? "checked" : ""}> ${escape(key)}</label>`).join("")}
@@ -1715,7 +1715,7 @@ async function createWeapon(actor, existing = null) {
         <fieldset><legend>Eligible Weapon Attacks</legend>
           <p>Limits: ${limits[0]} Novice, ${limits[1]} Advanced, ${limits[2]} Master.</p>
           <p data-weapon-count role="status"></p>
-          <div style="max-height:40vh;overflow:auto">
+          <div>
             ${attacks.map((entry,index)=>`<label data-weapon-attack hidden><input type="checkbox" name="attack" value="${index}" ${linked.some(move=>move.system.source === entry.source) ? "checked" : ""}> ${escape(entry.name)} · ${entry.tier === "Basic Weapon" ? "Novice" : escape(entry.tier)}${entry.requirements && entry.requirements !== "--" ? ` · ${escape(entry.requirements)}` : ""}</label>`).join("")}
           </div>
         </fieldset>`,

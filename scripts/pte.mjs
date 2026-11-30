@@ -1637,15 +1637,50 @@ async function selectItemRecipient(actor,item,selected) {
 
 const weaponAttackEntries = attackCatalog.filter(entry=>entry.category === "Weapon Attacks");
 
+function readWeaponBuild(item) {
+  const original = item?.system.description || "";
+  const [quality,type,range,size] = original.split("\n")[0].split(" · ");
+  const keywords = /^Keywords: (.+?)\.?$/m.exec(original)?.[1].split(", ") || [];
+  const saved = item?.getFlag(ID,"weaponBuild") ??
+    weaponPresets.get(item?.getFlag(ID,"weaponPreset"))?.gear.flags[ID].weaponBuild;
+  return {quality,type,range,size,keywords,...saved};
+}
+
+function weaponSheetRules(item) {
+  if (item.type !== "gear" || !item.system.weaponSkill) return null;
+  const build = readWeaponBuild(item);
+  if (item.system.slotSize) build.size = item.system.slotSize;
+  const quality = weaponQualities[build.quality];
+  const limits = quality?.[build.size];
+  if (!Array.isArray(limits) || !["Martial","Arcane"].includes(build.type)) return null;
+  const linked = item.parent?.items.filter(move=>move.type === "move" && move.system.weaponId === item.id);
+  const preset = weaponPresets.get(item.getFlag(ID,"weaponPreset"));
+  const granted = new Set((linked ?? preset?.moves ?? []).map(move=>move.system.source));
+  const skill = skills[Number(item.system.weaponSkill.slice(1))];
+  const rank = quality.rank;
+  const actorRank = item.parent?.system.skills?.[item.system.weaponSkill];
+  return {
+    ...build, damageType:build.type === "Martial" ? "Physical" : "Special",
+    maximum:limits.reduce((total,count)=>total + count,0),
+    skill, rank:rank ? ranks[rank - 1] : null, hasActorRank:actorRank != null,
+    qualifies:actorRank >= rank,
+    tiers:weaponTiers.map((tier,index)=>{
+      const attacks = weaponAttackEntries.filter(entry=>entry.tier === tier);
+      const used = attacks.filter(entry=>granted.has(entry.source)).length;
+      return {label:["Novice","Advanced","Master"][index],limit:limits[index],used,
+        options:limits[index] ? attacks.filter(entry=>eligibleWeaponAttack(build,entry))
+          .map(entry=>({name:entry.name,requirements:entry.requirements === "--" ? "" : entry.requirements,
+            granted:granted.has(entry.source)})) : []};
+    })
+  };
+}
+
 async function createWeapon(actor, existing = null) {
   if (!actor?.isOwner || pendingGear.has(actor.uuid)) return;
   pendingGear.add(actor.uuid);
   try {
     const original = existing?.system.description || "";
-    const [qualityLabel,typeLabel,rangeLabel,sizeLabel] = original.split("\n")[0].split(" · ");
-    const {quality:oldQuality = qualityLabel,type:oldType = typeLabel,range:oldRange = rangeLabel,
-      size:oldSize = sizeLabel,keywords:oldKeywords = /^Keywords: (.+?)\.?$/m.exec(original)?.[1].split(", ") || []} =
-      existing?.getFlag(ID,"weaponBuild") ?? weaponPresets.get(existing?.getFlag(ID,"weaponPreset"))?.gear.flags[ID].weaponBuild ?? {};
+    const {quality:oldQuality,type:oldType,range:oldRange,size:oldSize,keywords:oldKeywords} = readWeaponBuild(existing);
     const oldNotes = existing?.getFlag(ID,"weaponNotes") ?? original.split("\n").slice(2)
       .filter(line=>!/^(Keywords:|Grants:|Cannot target adjacent|Resolve keyword|Weapon construction)/.test(line)).join("\n").trim();
     const oldSkill = existing ? skills[Number(existing.system.weaponSkill.slice(1))] : "";
@@ -2636,6 +2671,7 @@ class PTEItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       }));
     const sourceLink = item.system.source.startsWith("PTE Attacks & Ability Reference, ") ? attackReference : sourceKey && /^\d+$/.test(pageNumber) ? bookLink(sourceKey,Number(pageNumber)) : "";
     return {...context,item,system:item.system,gearKeywords,slotSizes,
+      weaponRules:weaponSheetRules(item),
       canEditWeapon:this.isEditable && item.parent?.type === "trainer" && item.type === "gear" && Boolean(item.system.weaponSkill),ownedGear:item.type === "gear" && Boolean(item.parent),price:item.type === "gear" ? gearPrice(item) : "",
       canPaySpirit:item.type !== "move" && item.parent?.isOwner && item.system.spiritCost > 0,
       classFeatures:classFeatureEntries(listing,item.parent),classCharts,

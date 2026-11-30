@@ -32,6 +32,27 @@
       <label>Fixed SP cost <input type="number" name="system.spiritCost" min="0" max="6" value="{{system.spiritCost}}"></label>
       <label>Source / Page <input name="system.source" value="{{system.source}}"></label>
     </div>
+    {{#if weaponRules}}
+    <section>
+      <h2>Weapon Attacks</h2>
+      <p>{{weaponRules.quality}} · {{weaponRules.size}} · {{weaponRules.type}} · {{weaponRules.range}}</p>
+      <p>Damaging Weapon Attacks deal {{weaponRules.damageType}} damage. This build grants up to <strong>{{weaponRules.maximum}}</strong> attacks.</p>
+      {{#if weaponRules.rank}}<p>To equip: {{weaponRules.skill}} at {{weaponRules.rank}} or higher.{{#if weaponRules.hasActorRank}} {{#if weaponRules.qualifies}}Requirement met.{{else}}Requirement unmet.{{/if}}{{/if}}</p>
+      {{else}}<p>No minimum skill rank to equip.</p>{{/if}}
+      {{#each weaponRules.tiers}}
+        <details>
+          <summary>{{label}} · {{used}} / {{limit}} granted</summary>
+          <ul>
+            {{#each options}}
+              <li>{{name}}{{#if granted}} <strong>(Granted)</strong>{{/if}}{{#if requirements}} · {{requirements}}{{/if}}</li>
+            {{else}}
+              <li>No eligible attacks at this tier.</li>
+            {{/each}}
+          </ul>
+        </details>
+      {{/each}}
+    </section>
+    {{/if}}
     {{#if canEditWeapon}}<button type="button" data-action="editWeapon">Edit Weapon Build</button>{{/if}}
     {{#if canPaySpirit}}<button type="button" data-action="paySpirit">Spend {{system.spiritCost}} SP</button>{{/if}}
     {{#if prerequisites}}<p><strong>Prerequisites</strong></p><ul>{{#each prerequisites}}<li>{{this}}</li>{{/each}}</ul>{{/if}}

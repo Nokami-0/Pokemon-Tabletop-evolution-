@@ -1588,6 +1588,387 @@
           ]
         ]
       }
+    ],
+    "Berserker": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Rage"
+            }
+          ]
+        ]
+      }
+    ],
+    "Gladiator": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Taunt"
+            }
+          ]
+        ]
+      }
+    ],
+    "Seed Spray": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Bullet Seed"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "seed-bomb",
+        "label": "Learn Seed Bomb",
+        "count": 1,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Seed Bomb"
+            }
+          ]
+        ],
+        "skillRequirement": "Expert Nature Education"
+      }
+    ],
+    "Tools for Tales": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Sing"
+            },
+            {
+              "kind": "move",
+              "name": "Moral Support"
+            }
+          ]
+        ]
+      }
+    ],
+    "Sacrificial Heart": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Endure"
+            }
+          ]
+        ]
+      }
+    ],
+    "Personal Instruction": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Coaching"
+            },
+            {
+              "kind": "move",
+              "name": "Instruct"
+            }
+          ]
+        ]
+      }
+    ],
+    "Charming Visage": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "feature",
+              "name": "Beautiful"
+            }
+          ]
+        ]
+      }
+    ],
+    "Calling all Challengers": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "feature",
+              "name": "Regal Challenge"
+            }
+          ]
+        ]
+      }
+    ],
+    "Inspirational Support": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "feature",
+              "name": "Helper"
+            }
+          ]
+        ]
+      }
+    ],
+    "Trained Marksman": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "feature",
+              "name": "Sniper"
+            }
+          ]
+        ]
+      }
+    ],
+    "Quick Trick": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "feature",
+              "name": "Prankster"
+            }
+          ]
+        ]
+      }
+    ],
+    "Empath": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "capability",
+              "name": "Empath"
+            }
+          ]
+        ]
+      }
+    ],
+    "Aura Reading": [
+      {
+        "id": "fixed",
+        "label": "Grant benefits",
+        "count": 0,
+        "options": [
+          [
+            {
+              "kind": "capability",
+              "name": "Aura Reader"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "expert-capability",
+        "label": "Choose an additional sensing capability",
+        "count": 1,
+        "options": [
+          [
+            {
+              "kind": "capability",
+              "name": "Blindsense"
+            }
+          ],
+          [
+            {
+              "kind": "capability",
+              "name": "Empath"
+            }
+          ],
+          [
+            {
+              "kind": "capability",
+              "name": "Telepath"
+            }
+          ],
+          [
+            {
+              "kind": "capability",
+              "name": "Tremorsense"
+            }
+          ]
+        ],
+        "skillRequirement": "Expert Occult Education or Focus"
+      }
+    ],
+    "Hex Maniac": [
+      {
+        "id": "starting-attacks",
+        "label": "Choose two Hex Maniac attacks",
+        "count": 2,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Confuse Ray"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Curse"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Haunting Aura"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Malice"
+            }
+          ]
+        ]
+      }
+    ],
+    "Abjurative Research": [
+      {
+        "id": "novice",
+        "label": "Choose two Novice attacks",
+        "count": 2,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Light Screen"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Lucky Chant"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Reflect"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Safeguard"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "remaining-novice",
+        "label": "Learn the remaining Novice attacks",
+        "count": 2,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Light Screen"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Lucky Chant"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Reflect"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Safeguard"
+            }
+          ]
+        ],
+        "minFeatures": 4,
+        "requiresPrevious": "novice"
+      },
+      {
+        "id": "expert",
+        "label": "Choose one Expert attack",
+        "count": 1,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Heal Bell"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Mystic Circle"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Protect"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Wish"
+            }
+          ]
+        ],
+        "minFeatures": 4,
+        "requiresPrevious": "novice"
+      }
     ]
   }
 }

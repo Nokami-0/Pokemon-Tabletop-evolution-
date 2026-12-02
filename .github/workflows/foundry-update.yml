@@ -22,17 +22,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          version=0.1.121
+          version=0.1.122
           package=pokemon-tabletop-evolution-$version.zip
-          gh release download v0.1.120 --pattern pokemon-tabletop-evolution-0.1.120.zip --output "$package"
+          gh release download v0.1.121 --pattern pokemon-tabletop-evolution-0.1.121.zip --output "$package"
           node --input-type=module <<'JS'
           import fs from "node:fs";
           const manifest = JSON.parse(fs.readFileSync("system.json","utf8"));
-          manifest.version = "0.1.121";
+          manifest.version = "0.1.122";
           manifest.download = `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/v${manifest.version}/pokemon-tabletop-evolution-${manifest.version}.zip`;
           fs.writeFileSync("system.json",JSON.stringify(manifest,null,2)+"\n");
           JS
-          zip -q "$package" system.json scripts/pte.mjs data/class-grants.json data/catalog.json
+          zip -q "$package" system.json scripts/pte.mjs data/class-grants.json templates/item.hbs
           unzip -p "$package" scripts/pte.mjs | grep "getSceneControlButtons" >/dev/null
           unzip -p "$package" templates/campaign-time.hbs >/dev/null
           node --check scripts/campaign-time.mjs
@@ -41,7 +41,7 @@ jobs:
           staging=$(mktemp -d -p "$PWD")
           unzip -q "$package" -d "$staging"
           node "$staging/tools/smoke-test.mjs"
-          gh release create "v$version" "$package" system.json --target "$GITHUB_SHA" --title "Pokémon Tabletop Evolution v$version" --notes "Adds selectable Criminal Specialty abilities and Rogue bonus attack grants."
+          gh release create "v$version" "$package" system.json --target "$GITHUB_SHA" --title "Pokémon Tabletop Evolution v$version" --notes "Adds verified core class rewards including Sage, Aura Reading, and Seed Spray."
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add system.json

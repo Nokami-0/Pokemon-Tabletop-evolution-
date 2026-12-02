@@ -72,6 +72,7 @@
           {{#if grantedNames}}<strong>{{label}}</strong><span>{{grantedNames}}</span>{{else}}
             {{#if canClaim}}<button type="button" data-action="claimGrant" data-grant="{{id}}">{{label}}</button>
             {{else}}{{#if needsTerrain}}<small>Record a matching Naturewalk terrain to choose an ability.</small>{{/if}}{{#if minFeatures}}<small>{{label}} · Requires {{minFeatures}} class features</small>{{/if}}
+            {{#if skillRequirement}}<small>{{label}} · Requires {{skillRequirement}}</small>{{/if}}
             {{#if minLevel}}<small>{{label}} · Level {{minLevel}}{{#if requiresPrevious}} and prior grant{{/if}}</small>{{/if}}{{/if}}
           {{/if}}
         </div>

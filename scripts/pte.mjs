@@ -1262,12 +1262,14 @@ function grantsFor(item) {
   const entry = catalogListing(item);
   if (!entry || !classEffect(entry)) return [];
   const actor = item.parent;
-  const featureCount = actor ? new Set(actor.items.filter(owned=>owned.type === "feature" &&
-    catalogListing(owned)?.category === entry.name).map(owned=>owned.name)).size : 0;
+  const className = entry.kind === "class" ? entry.name : featureClass(entry)?.name;
+  const featureCount = actor && className ? new Set(actor.items.filter(owned=>owned.type === "feature" &&
+    catalogListing(owned)?.category === className).map(owned=>owned.name)).size : 0;
   const claims = item.getFlag(ID,"classGrants") || {};
   return advancementGrants(entry,classEffect(entry),grantEntry).map(grant=>({
     ...grant,options:actor ? grantOptions(grant,actor) : grant.options,claimed:claims[grant.id],ready:Boolean(actor && featureCount >= (grant.minFeatures || 0) && actor.system.level >= (grant.minLevel || 1) &&
-      (!grant.requiresPrevious || claims[grant.requiresPrevious]))
+      (!grant.requiresPrevious || claims[grant.requiresPrevious]) &&
+      (!grant.skillRequirement || requirementResult([grant.skillRequirement],catalogRequirementContext(actor)) === true))
   }));
 }
 

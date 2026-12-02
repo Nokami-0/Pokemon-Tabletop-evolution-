@@ -1499,6 +1499,95 @@
           ]
         ]
       }
+    ],
+    "Criminal Specialty": [
+      {
+        "id": "specialty",
+        "label": "Choose Criminal Specialty",
+        "count": 1,
+        "options": [
+          [
+            {
+              "kind": "feature",
+              "name": "Defiant",
+              "label": "Aggression"
+            }
+          ],
+          [
+            {
+              "kind": "feature",
+              "name": "Infiltrator",
+              "label": "Infiltration"
+            }
+          ],
+          [
+            {
+              "kind": "feature",
+              "name": "Intimidate",
+              "label": "Intimidation"
+            }
+          ],
+          [
+            {
+              "kind": "feature",
+              "name": "Analytic",
+              "label": "Manipulation"
+            }
+          ],
+          [
+            {
+              "kind": "feature",
+              "name": "Pickpocket",
+              "label": "Thievery"
+            }
+          ]
+        ]
+      }
+    ],
+    "Rogue": [
+      {
+        "id": "criminal-attacks",
+        "label": "Learn two Novice Criminal Combat attacks",
+        "count": 2,
+        "options": [
+          [
+            {
+              "kind": "move",
+              "name": "Blindside"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Feint Attack"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Gash"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Hone Claws"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Sucker Punch"
+            }
+          ],
+          [
+            {
+              "kind": "move",
+              "name": "Thief"
+            }
+          ]
+        ]
+      }
     ]
   }
 }

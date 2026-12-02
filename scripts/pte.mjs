@@ -1291,7 +1291,7 @@ async function claimGrant(item,id) {
     if (grant.count) {
       const picked = await DialogV2.prompt({classes:["pte-dialog"],window:{title:grant.label},
         content:`<p>Choose ${grant.count}.</p>${options.map((list,index)=>
-          `<label><input type="checkbox" name="reward" value="${index}"> ${escape(list.map(reward=>reward.terrain ? `${reward.name} (${reward.terrain})` : reward.name).join(" + "))}</label>`).join("")}`,
+          `<label><input type="checkbox" name="reward" value="${index}"> ${escape(list.map(reward=>reward.label ? `${reward.label} (${reward.name})` : reward.terrain ? `${reward.name} (${reward.terrain})` : reward.name).join(" + "))}</label>`).join("")}`,
         ok:{label:"Grant",callback:(event,button)=>new FormData(button.form).getAll("reward")},rejectClose:false});
       if (picked == null) return;
       const indexes = [...new Set(picked)].map(Number);
@@ -2705,7 +2705,7 @@ class PTEItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       parentClass:featureClass(listing)?.name,
       classGrants:grantsFor(item).map(grant=>({...grant,canClaim:item.parent?.isOwner && grant.ready && !grant.claimed && grant.options.length >= Math.max(1,grant.count),
         needsTerrain:item.parent && grant.id === "adaptation" && !grant.options.length,
-        grantedNames:grant.claimed?.map(reward=>reward.name).join(", ")})),
+        grantedNames:grant.claimed?.map(reward=>reward.label ? `${reward.label} (${reward.name})` : reward.terrain ? `${reward.name} (${reward.terrain})` : reward.name).join(", ")})),
       sourceLink,description,variants,variableDb:item.system.variableDb || listing?.stats?.variableDb,pokemonMove:item.type === "move" && item.parent?.type === "pokemon",prerequisites:listing?.prerequisites,keywords:listing?.keywords, tierName:listing?.tier, requirements:listing?.requirements, versatile:listing?.versatile,
       frequency:item.system.frequency || listing?.frequency,action:item.system.action || listing?.action,
       priceNote:listing?.priceNote,pricePage:listing?.pricePage,editable:this.isEditable,move:item.type === "move",gear:item.type === "gear",feature:item.type === "feature",

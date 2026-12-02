@@ -1,0 +1,112 @@
+[
+  {
+    "name": "Getting Started and Character Creation",
+    "topics": {
+      "System overview": 4,
+      "Terminology": 8,
+      "Character creation checklist": 10,
+      "Character creation steps": 11,
+      "Trainer examples": 13,
+      "Archetype examples": 18,
+      "Trainer progression": 25,
+      "Earning merits": 26
+    }
+  },
+  {
+    "name": "Skills, Actions, and Character Rules",
+    "topics": {
+      "Skills and skill list": 29,
+      "Skill checks": 32,
+      "Challenge ratings": 33,
+      "Boons and banes": 34,
+      "Degrees of success": 35,
+      "Skill check modifiers": 36,
+      "Action types": 37,
+      "Combat stats and values": 38,
+      "Carrying objects": 40,
+      "Combat stages": 41,
+      "Spirit Points": 42,
+      "Character tiers": 43,
+      "Talents": 44,
+      "General features": 48
+    }
+  },
+  {
+    "name": "Trainer Classes",
+    "topics": {
+      "Class types and prerequisites": 51,
+      "Pokémon-based classes": 52,
+      "Profession-based classes": 90,
+      "Combat-based classes": 120
+    }
+  },
+  {
+    "name": "Combat, Terrain, and Recovery",
+    "topics": {
+      "Starting combat and initiative": 152,
+      "Alternative initiative": 153,
+      "Movement and positioning": 154,
+      "Terrain tags": 155,
+      "Environmental modifiers": 156,
+      "Basic attacks": 157,
+      "Attack information": 158,
+      "Attack keywords": 159,
+      "Tutor attacks": 161,
+      "Range keywords": 162,
+      "Using attacks": 164,
+      "Dealing damage": 165,
+      "Other damage types": 166,
+      "Type effectiveness": 168,
+      "Combat maneuvers": 169,
+      "Basic orders": 174,
+      "Improvised orders": 175,
+      "Capabilities": 176,
+      "Status afflictions": 181,
+      "Conditions": 183,
+      "Fainting, resting, and recovery": 184
+    }
+  },
+  {
+    "name": "Managing Pokémon",
+    "topics": {
+      "Battling and switching": 188,
+      "Leveling up": 189,
+      "Pokémon progression": 190,
+      "Evolution": 191,
+      "Spirit evolution": 192,
+      "Pokémon roles": 193,
+      "Capturing Pokémon": 196,
+      "Capturing by fainting": 197,
+      "Retraining Pokémon": 198
+    }
+  },
+  {
+    "name": "Time and Downtime",
+    "topics": {
+      "Time phases and rest": 199,
+      "Resolving downtime": 200,
+      "Working": 202,
+      "Training": 203,
+      "Socializing": 203,
+      "Crafting": 204,
+      "Innovation": 205,
+      "Researching": 205,
+      "Exploration": 206,
+      "Questing": 207
+    }
+  },
+  {
+    "name": "Gear, Weapons, and Clarifications",
+    "topics": {
+      "Item keywords and slots": 208,
+      "Essential items": 209,
+      "Basic items": 210,
+      "Equipment": 213,
+      "Treasure": 217,
+      "Weapon creation": 220,
+      "Rules clarifications": 224,
+      "Credits": 228,
+      "Version notes": 229
+    }
+  }
+]

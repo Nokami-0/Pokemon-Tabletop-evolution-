@@ -1,3 +1,4 @@
+import coreRuleIndex from "../data/core-rule-index.json" with {type:"json"};
 import {referencePages} from "../data/journal-reference.mjs";
 
 const ID = "pokemon-tabletop-evolution";
@@ -13,6 +14,20 @@ const books = [
 ];
 
 const bookKey = entry => entry.flags[ID]?.referenceBook ?? entry.flags[LEGACY_ID]?.book;
+const coreIndexKey = "core-rule-index";
+
+function coreRuleIndexEntry() {
+  const path = foundry.utils.getRoute(`systems/${ID}/books/rulebook.pdf`);
+  return {
+    key:coreIndexKey,
+    name:"PTE Core Rules Index",
+    pages:coreRuleIndex.map(({name,topics})=>({
+      name,type:"text",text:{format:1,content:`<ul>${Object.entries(topics).map(([topic,page])=>
+        `<li><a href="${path}#page=${page}" target="_blank" rel="noopener noreferrer">${topic} (p. ${page})</a></li>`).join("")}</ul>`}
+    }))
+  };
+}
+
 const indexEntry = () => game.journal.find(entry=>bookKey(entry) === "index");
 
 export function openJournalLibrary() {
@@ -45,7 +60,7 @@ export async function installJournalLibrary() {
     if (updates?.length) await entry.updateEmbeddedDocuments("JournalEntryPage",updates);
   }
 
-  entries.push(...referencePages);
+  entries.push(...referencePages,coreRuleIndexEntry());
   const toDocument = ({key,name,pages})=>({
     name,folder:folder.id,ownership:{default:observer},flags:{[ID]:{referenceBook:key}},
     pages:pages.map((page,index)=>({...page,sort:(index+1)*100000}))
@@ -65,6 +80,15 @@ export async function installJournalLibrary() {
       }]
     }));
     if (!index) throw Error("The PTE Rule Library index could not be created.");
+  } else {
+    const index = existing.get("index");
+    const coreIndex = existing.get(coreIndexKey);
+    const link = `@UUID[JournalEntry.${coreIndex.id}]{PTE Core Rules Index}`;
+    if (!index.pages.some(page=>page.text?.content?.includes(link))) {
+      await index.createEmbeddedDocuments("JournalEntryPage",[{
+        name:"Core Rules Index",type:"text",text:{format:1,content:`<p>${link}</p>`}
+      }]);
+    }
   }
   if (missing.length) ui.notifications.info("The PTE Rule Library is ready in the Journal sidebar.");
 }

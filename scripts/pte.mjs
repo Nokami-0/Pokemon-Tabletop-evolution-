@@ -636,7 +636,8 @@ async function useMove(actor, item, pool = null) {
     const matchup = damage && !immune ? ` · ${matchupLabel(factor)}` : "";
     const vest = hit && move.category !== "Status" &&
       equippedGear(target).some(item=>item.name === (special ? "Psionic Vest" : "Assault Vest"));
-    return {token,target,amount,vest,line:`<li data-pte-target-uuid="${escape(target.uuid)}" data-pte-damage="${amount}" data-pte-vest="${vest ? "true" : "false"}">${escape(token.name)}${typing} · ${needsAccuracy ? `TN ${needed} · ` : ""}${result}${matchup}</li>`};
+    const damageData = amount > 0 || vest ? `data-pte-target-uuid="${escape(target.uuid)}" data-pte-damage="${amount}" data-pte-vest="${vest ? "true" : "false"}"` : "";
+    return {token,target,amount,vest,line:`<li ${damageData}>${escape(token.name)}${typing} · ${needsAccuracy ? `TN ${needed} · ` : ""}${result}${matchup}</li>`};
   });
   let tracked = "";
   if (pool) {
@@ -2907,7 +2908,7 @@ Hooks.on("getChatLogEntryContext", (_html, options) => {
   options.push({
     name:"Apply Damage",
     icon:'<i class="fas fa-heart-crack"></i>',
-    condition:entry=>Boolean(entry?.[0]?.querySelector?.("[data-pte-target-uuid][data-pte-damage]")),
+    condition:entry=>{ const element=entry?.jquery ? entry[0] : entry; return Boolean(element?.querySelector?.("[data-pte-target-uuid][data-pte-damage]")); },
     callback:entry=>applyChatDamage(entry).catch(error=>{
       console.error("PTE chat damage application failed.",error);
       ui.notifications.error("Could not apply damage from this chat message.");

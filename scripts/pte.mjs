@@ -636,7 +636,7 @@ async function useMove(actor, item, pool = null) {
     const matchup = damage && !immune ? ` · ${matchupLabel(factor)}` : "";
     const vest = hit && move.category !== "Status" &&
       equippedGear(target).some(item=>item.name === (special ? "Psionic Vest" : "Assault Vest"));
-    return {token,target,amount,vest,line:`<li>${escape(token.name)}${typing} · ${needsAccuracy ? `TN ${needed} · ` : ""}${result}${matchup}</li>`};
+    return {token,target,amount,vest,line:`<li data-pte-target-uuid="${escape(target.uuid)}" data-pte-damage="${amount}" data-pte-vest="${vest ? "true" : "false"}">${escape(token.name)}${typing} · ${needsAccuracy ? `TN ${needed} · ` : ""}${result}${matchup}</li>`};
   });
   let tracked = "";
   if (pool) {
@@ -2865,6 +2865,55 @@ function updateActorDirectoryHealth(root) {
 }
 
 Hooks.on("renderActorDirectory", (_app, root) => updateActorDirectoryHealth(root));
+
+async function applyChatDamage(entry) {
+  const element = entry?.jquery ? entry[0] : entry;
+  if (!element) return;
+  const rows = [...element.querySelectorAll("[data-pte-target-uuid][data-pte-damage]")];
+  const unique = new Map();
+  for (const row of rows) {
+    const amount = Number(row.dataset.pteDamage);
+    if (!Number.isSafeInteger(amount) || amount < 0) continue;
+    let actor;
+    try { actor = await fromUuid(row.dataset.pteTargetUuid); } catch { continue; }
+    if (!actor?.isOwner || !["trainer","pokemon"].includes(actor.type)) continue;
+    const prior = unique.get(actor.uuid);
+    const hit = {actor,amount,vest:row.dataset.pteVest === "true",name:row.textContent.trim()};
+    if (!prior || amount > prior.amount) unique.set(actor.uuid,hit);
+    else if (hit.vest) prior.vest = true;
+  }
+  const eligible = [...unique.values()];
+  if (!eligible.length) return ui.notifications.warn("No editable PTE targets were found on this damage message.");
+  const form = await DialogV2.prompt({classes:["pte-dialog"],window:{title:"Apply Damage from Chat"},
+    content:`<p>Choose which targets receive this attack’s calculated damage. Damage uses temporary HP first.</p>
+      ${eligible.map((hit,index)=>`<label><input type="checkbox" name="target" value="${index}" checked> ${escape(hit.actor.name)} · ${hit.amount} damage</label>`).join("")}`,
+    ok:{label:"Apply Damage",callback:(event,button)=>new FormData(button.form)},rejectClose:false});
+  if (!form) return;
+  const selected = new Set(form.getAll("target"));
+  const results = await Promise.allSettled(eligible.filter((hit,index)=>selected.has(String(index))).map(async hit=>{
+    if (!hit.actor.isOwner) throw new Error(`No longer have permission to edit ${hit.actor.name}.`);
+    const updates = combatDamageUpdate(hit.actor.system,hit.amount);
+    if (hit.vest && updates["system.health.value"] > 0) {
+      updates["system.health.temp"] = Math.max(updates["system.health.temp"],Math.floor(hit.actor.system.health.max / 10));
+    }
+    await hit.actor.update(updates);
+  }));
+  const failed = results.filter(result=>result.status === "rejected").length;
+  if (failed) ui.notifications.warn(`Damage could not be applied to ${failed} target(s). Check ownership and target sheets.`);
+  else ui.notifications.info("Chat damage applied.");
+}
+
+Hooks.on("getChatLogEntryContext", (_html, options) => {
+  options.push({
+    name:"Apply Damage",
+    icon:'<i class="fas fa-heart-crack"></i>',
+    condition:entry=>Boolean(entry?.[0]?.querySelector?.("[data-pte-target-uuid][data-pte-damage]")),
+    callback:entry=>applyChatDamage(entry).catch(error=>{
+      console.error("PTE chat damage application failed.",error);
+      ui.notifications.error("Could not apply damage from this chat message.");
+    })
+  });
+});
 Hooks.on("updateActor", (actor, changes, _options, userId) => {
   if (userId === game.user.id && (["afflictions","conditions","health"].some(key=>
     Object.hasOwn(changes.system ?? {},key)) || Object.keys(changes).some(key=>/^system\.(afflictions|conditions|health)(\.|$)/.test(key)))) {
